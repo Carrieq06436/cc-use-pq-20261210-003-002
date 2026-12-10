@@ -2,13 +2,15 @@ import { rollup } from 'rollup';
 import { brotliCompressSync } from 'node:zlib';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { basename, resolve } from 'node:path';
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const ui = resolve(root, 'station');
 
 export async function build(mode, directory) {
   if (!['split', 'single'].includes(mode)) throw new RangeError('未知构建方式');
+  await rm(directory, { recursive: true, force: true });
+  await mkdir(directory, { recursive: true });
   const bundle = await rollup({ input: resolve(ui, 'entrance.js') });
   try {
     const { output } = await bundle.write({
@@ -23,7 +25,6 @@ export async function build(mode, directory) {
     }));
     const main = assets.find(asset => asset.entry);
     const html = await readFile(resolve(ui, 'index.html'), 'utf8');
-    await mkdir(directory, { recursive: true });
     await writeFile(resolve(directory, 'index.html'), html.replace('__ENTRY__', main.path));
     await copyFile(resolve(ui, 'station.css'), resolve(directory, 'station.css'));
     await writeFile(resolve(directory, 'manifest.json'), JSON.stringify({ mode, assets }, null, 2));

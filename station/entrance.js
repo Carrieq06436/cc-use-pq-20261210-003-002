@@ -1,4 +1,4 @@
-import { heading, node, request } from './ui.js';
+import { heading, node, request } from './core-ui.js';
 
 const areas = {
   layout: () => import('./layout.js'),
@@ -23,7 +23,7 @@ async function catalogView(read) {
       node('article', { class: 'card', 'data-fabric': item.id },
         node('h2', {}, item.names.zh),
         node('p', {}, item.names.en),
-        node('p', {}, '基础尺寸 ' + item.width + ' × ' + item.height + ' 格 · 限值 ' + item.fragile + ' lx'),
+        node('p', {}, '基础尺寸 ' + item.width + '×' + item.height + ' 格 · 限值 ' + item.fragile + ' lx'),
         node('a', { href: '/?view=layout&fabric=' + item.id }, '布置' + item.names.zh))))];
 }
 
@@ -70,8 +70,8 @@ async function render() {
 
 document.addEventListener('click', event => {
   const link = event.target.closest('a[href]');
-  if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey ||
-      event.altKey || link.origin !== location.origin || link.target || link.hash || event.button !== 0) return;
+  if (!link || event.defaultPrevented || event.button !== 0 || link.target || link.hash ||
+      link.origin !== location.origin || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   activate(link.href, true);
 });

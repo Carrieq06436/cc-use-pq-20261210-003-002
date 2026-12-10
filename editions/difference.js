@@ -11,6 +11,7 @@ const aspects = {
   lighting: piece => [piece.lamp, piece.light],
   signage: piece => piece.sign,
   rendition: piece => [piece.quality, piece.image],
+  regions: piece => piece.regions,
 };
 
 function summary(entry) {

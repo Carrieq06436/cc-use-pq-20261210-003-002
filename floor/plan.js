@@ -2,6 +2,7 @@ import { fabric, languages } from '../weave/catalog.js';
 import { contrast, exposure, lamps } from '../weave/light.js';
 import { footprint, roomIssues, touchesWindow, walkingOrder } from './space.js';
 import { signage } from './labels.js';
+import { regionIssues, validateRegions } from '../editions/regions.js';
 
 export class Problem extends Error {
   constructor(code, message, status = 400, details) {
@@ -50,8 +51,14 @@ export function validatePlace(input) {
     if (value === '') continue;
     labels[key] = text(value, 160, '展签');
   }
+  const regions = validateRegions(item, input.regions);
+  for (const region of regions) {
+    for (const locale of region.locales) {
+      requireValue(Object.hasOwn(languages, locale), 'locale', '区域适用语种无效');
+    }
+  }
   return { id: item.id, x: input.x, y: input.y, angle: input.angle, lamp: input.lamp,
-    quality: input.quality, labels };
+    quality: input.quality, labels, regions };
 }
 
 export function inspect(draft) {
@@ -72,6 +79,7 @@ export function inspect(draft) {
         issues.push({ code: 'rights', locale, message: '该语言的公开展示范围不含所选画面' });
       }
     }
+    issues.push(...regionIssues(motif, item.regions ?? [], draft.locales));
     return { ...item, issues };
   });
   return {

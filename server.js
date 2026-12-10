@@ -9,6 +9,7 @@ import { Problem, requireValue } from './floor/plan.js';
 import { openLedger } from './editions/ledger.js';
 import { suggestions } from './floor/alternatives.js';
 import { differences } from './editions/difference.js';
+import { authorizedDetail } from './editions/regions.js';
 
 const media = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8' };
@@ -69,6 +70,14 @@ function get(ledger, path, query) {
       const id = query.get('id');
       requireValue(fabric(id), 'fabric', '未登记的织样', 404);
       return source(id);
+    }
+    case '/api/detail': {
+      const number = editionNumber(query.get('number'));
+      const locale = query.get('locale') ?? 'zh';
+      const pieceId = query.get('piece');
+      const regionId = query.get('region');
+      requireValue(pieceId && regionId, 'region', '缺少区域或展件编号', 400);
+      return authorizedDetail(ledger.read(number), locale, pieceId, regionId);
     }
     default: throw new Problem('path', '接口不存在', 404);
   }

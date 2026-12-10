@@ -1,8 +1,9 @@
-export function stageResources(entries, start, end) {
+export function stageResources(entries, start, end, field = 'responseEnd') {
   const result = { script: { bytes: 0, transfer: 0, requests: 0, paths: [] },
     api: { bytes: 0, transfer: 0, requests: 0, paths: [] } };
   for (const entry of entries) {
-    if (entry.responseEnd <= start || entry.responseEnd > end) continue;
+    const point = entry[field];
+    if (point <= start || point > end) continue;
     const url = new URL(entry.name);
     const target = url.pathname.startsWith('/chunks/') ? result.script :
       url.pathname.startsWith('/api/') ? result.api : undefined;

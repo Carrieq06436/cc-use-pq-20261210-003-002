@@ -1,4 +1,5 @@
 import { button, heading, label, node, options, problems } from './ui.js';
+import { regionEditor, regionSummary } from './region-editor.js';
 
 function contains(box, x, y) {
   return x >= box.x && y >= box.y && x < box.x + box.w && y < box.y + box.h;
@@ -29,6 +30,7 @@ function placeForm(selected, catalog, draft, change, suggest) {
   const names = [['zh', '中文展签'], ['en', '英文展签']];
   const choices = node('div', { 'aria-live': 'polite', 'data-options': '' });
   const submit = node('button', { type: 'submit' }, '核对并保存');
+  let editor;
   const find = button('查找可用展位', async () => {
     if (!form.reportValidity()) return;
     find.disabled = true;
@@ -53,6 +55,7 @@ function placeForm(selected, catalog, draft, change, suggest) {
       id: motif.id, x: Number(values.get('x')) - 1, y: Number(values.get('y')) - 1,
       angle: Number(values.get('angle')), lamp: values.get('lamp'), quality: values.get('quality'),
       labels: Object.fromEntries(names.map(([locale]) => [locale, values.get(locale)])),
+      regions: editor.regions(),
     };
   };
   const form = node('form', { id: 'placement', oninput: () => choices.replaceChildren(), onsubmit: async event => {
@@ -72,6 +75,11 @@ function placeForm(selected, catalog, draft, change, suggest) {
   names.map(([locale, name]) => label(name,
     node('input', { type: 'text', name: locale, maxlength: 160, value: row?.labels[locale] ?? motif.names[locale] }))),
   node('div', { class: 'line' }, submit, find), choices);
+  editor = regionEditor(motif.id, row?.regions ?? [],
+    () => Number(form.elements.angle.value), () => form.elements.lamp.value);
+  form.append(editor.element);
+  form.elements.angle.addEventListener('change', editor.repaint);
+  form.elements.lamp.addEventListener('change', editor.repaint);
   return form;
 }
 
@@ -83,6 +91,7 @@ function cards(pieces, change) {
       node('a', { href: '/?view=layout&fabric=' + row.id }, '调整展位')),
     node('p', {}, '格位 ' + (row.x + 1) + ',' + (row.y + 1) + ' · 照度 ' + row.light.total +
       '/' + row.light.limit + ' lx · 展签 ' + row.sign.rows + ' 行'),
+    regionSummary(row),
     problems(row.issues),
     button('移出展墙', () => change({ type: 'remove', id: row.id })))));
 }

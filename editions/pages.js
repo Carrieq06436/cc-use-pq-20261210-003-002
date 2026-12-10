@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { fabric } from '../weave/catalog.js';
 import { hall } from '../floor/space.js';
 import { inspect, requireValue } from '../floor/plan.js';
+import { freezeRegions } from './regions.js';
 
 export function checksum(value) {
   return createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -22,6 +23,7 @@ export function freezeEdition(draft, number, publishedAt) {
     id: item.id, box: item.box, angle: item.angle, quality: item.quality,
     lamp: item.lamp, light: item.light, sign: item.sign.lines, contrast: item.contrast,
     image: imageFor(fabric(item.id), item.quality),
+    regions: freezeRegions(fabric(item.id), item.regions ?? []),
   }));
   const body = { number, revision: draft.revision, publishedAt, title: draft.title,
     locales: draft.locales, hall, pieces };
@@ -41,7 +43,13 @@ export function publicEdition(snapshot, locale) {
   const { number, revision, publishedAt, title, locales, hall, digest } = snapshot;
   return {
     number, revision, publishedAt, title, locales, hall, digest, locale,
-    pieces: snapshot.pieces.map(({ sign, ...item }) => ({ ...item, sign: sign[locale] })),
+    pieces: snapshot.pieces.map(({ sign, regions, light, contrast, ...item }) => ({
+      ...item,
+      sign: sign[locale],
+      // 公开侧只暴露本语种获准区域的位置，不携带细节矩阵；照度与色价比不面向访客。
+      regions: regions.filter(region => region.locales.includes(locale))
+        .map(region => ({ id: region.id, rect: region.rect })),
+    })),
   };
 }
 
